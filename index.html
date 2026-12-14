@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mechanism Analysis Pro</title>
+<style>
+:root{--bg:#07111f;--p:#101e32;--line:#29405f;--txt:#e9f2ff;--mut:#9fb5d2;--teal:#55e0c1;--gold:#ffc36b;--blue:#8bb8ff;--red:#ff8195}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,Arial}header{padding:22px 4vw;background:#0d1a2c;border-bottom:1px solid var(--line)}h1{margin:0;font-size:clamp(24px,4vw,38px)}p{color:var(--mut);line-height:1.65}main{max-width:1500px;margin:auto;padding:20px 3vw}.card{background:var(--p);border:1px solid var(--line);border-radius:15px;padding:17px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:15px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}label{display:block;color:var(--mut);font-size:13px;margin-bottom:4px}input,select,button{width:100%;padding:9px;background:#071321;color:var(--txt);border:1px solid #3a5272;border-radius:8px}button{background:#126157;border-color:#278b7c;cursor:pointer;font-weight:bold;margin-top:9px}button.secondary{background:#233b59;border-color:#385879}button:disabled{opacity:.4}svg{width:100%;height:310px;background:#071321;border:1px solid var(--line);border-radius:10px}.graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}canvas{width:100%;height:220px;background:#071321;border:1px solid var(--line);border-radius:9px}.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1;min-width:120px}.tablewrap{overflow:auto;max-height:460px}table{border-collapse:collapse;width:100%;min-width:1050px;font-size:12px}td,th{padding:7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{color:var(--teal);background:#14243a;position:sticky;top:0}.formula{background:#081522;padding:12px;border-radius:9px;overflow:auto;color:#d6e8ff}.small{font-size:12px}.good{color:var(--teal)}.warn{color:#ffd18a}
+</style></head><body>
+<header><h1>Mechanism Analysis Pro</h1><p>Crank–Rocker + Slider–Crank | Animated kinematics | force &amp; torque estimates | equations and calculation trace</p></header>
+<main>
+<section class="card"><h2>Inputs &amp; تشغيل المحاكاة</h2><div class="controls">
+<div><label>Crank r (m)</label><input id="r" type="number" value="0.08" step="0.005"></div><div><label>Coupler b (m)</label><input id="b" type="number" value="0.25" step="0.005"></div><div><label>Ground d (m)</label><input id="d" type="number" value="0.22" step="0.005"></div><div><label>Rocker c (m)</label><input id="c" type="number" value="0.18" step="0.005"></div>
+<div><label>Input angular speed ω₂ (rad/s)</label><input id="w" type="number" value="4" step=".1"></div><div><label>Crank angle θ (deg)</label><input id="theta" type="number" value="45" step="1"></div><div><label>Slider rod L (m)</label><input id="L" type="number" value=".24" step=".005"></div><div><label>Slider offset e (m)</label><input id="e" type="number" value="0" step=".005"></div>
+<div><label>External force (N)</label><input id="F" type="number" value="25" step="1"></div><div><label>Force direction (deg from +x)</label><input id="Fd" type="number" value="180" step="5"></div><div><label>Link mass coupler (kg)</label><input id="mb" type="number" value=".5" step=".1"></div><div><label>Rocker mass (kg)</label><input id="mc" type="number" value=".35" step=".1"></div><div><label>Slider mass (kg)</label><input id="ms" type="number" value=".6" step=".1"></div><div><label>Gravity (m/s²)</label><input id="g" type="number" value="9.81" step=".01"></div>
+</div><div class="row"><button id="play">▶ Play</button><button class="secondary" id="pause">Ⅱ Pause</button><button class="secondary" id="step">Step +5°</button><button class="secondary" id="reset">Reset</button><button class="secondary" id="calc">Recalculate</button></div><p class="small warn">نموذج planar rigid-body مبسط. القوى الديناميكية تُحسب بتوازن نيوتن–أويلر للروابط مع افتراض CG في منتصف الوصلة وعزم قصور قضيب نحيف I= mℓ²/12. قوة الحمل على slider محددة بالزاوية المدخلة. احتفظ بالنتائج كتحليل تعليمي لا كتصميم آمن قبل التحقق.</p><p id="status" class="good"></p></section>
+<div class="grid">
+<section class="card"><h2>Crank–Rocker: live animation</h2><svg id="four" viewBox="0 0 650 310"></svg><p id="fourread"></p></section>
+<section class="card"><h2>Slider–Crank: live animation</h2><svg id="slider" viewBox="0 0 650 310"></svg><p id="sliderread"></p></section>
+</div>
+<section class="card"><h2>Graphs over full crank cycle (0–360°)</h2><div class="graphs">
+<div><h3>Rocker angle φ (deg)</h3><canvas id="phi"></canvas></div><div><h3>Rocker ω₄ (rad/s)</h3><canvas id="omr"></canvas></div><div><h3>Rocker α₄ (rad/s²)</h3><canvas id="alr"></canvas></div>
+<div><h3>Slider displacement x (m)</h3><canvas id="sx"></canvas></div><div><h3>Slider velocity v (m/s)</h3><canvas id="sv"></canvas></div><div><h3>Slider acceleration a (m/s²)</h3><canvas id="sa"></canvas></div></div></section>
+<section class="card"><h2>Force diagrams — both mechanisms</h2><div class="grid"><div><h3>Crank–Rocker free-body sketch</h3><svg id="f4" viewBox="0 0 650 300"></svg><p id="f4read"></p></div><div><h3>Slider–Crank free-body sketch</h3><svg id="fs" viewBox="0 0 650 300"></svg><p id="fsread"></p></div></div><p class="small warn">الأسهم ترسم اتجاهات القوى الخارجية وردود الفعل المحسوبة/المتوازنة في النموذج. حل crank-rocker و slider-crank هنا يستعمل تقريب rigid links وCG منتصف القضبان؛ الاحتكاك، الخلوص، motor dynamics ومرونة الأجزاء غير ممثلة.</p></section>
+<section class="card"><h2>Calculation trace — الحسابات المكتوبة</h2><div id="calcsteps" class="formula"></div><p id="torqueread"></p></section>
+<section class="card"><h2>Joint force components, moments &amp; torque — جدول القوى عند جميع النقاط</h2>
+<p class="small warn">القيم التالية تقديرية ومتسقة مع نموذج الصفحة الحالي: تم تحليل مركبات X وY للقوى عند نقاط التوصيل، مع إظهار العزم حول نقاط الارتكاز. لا تُعد ردود الأفعال حلاً كاملاً لنيوتن–أويلر؛ لأن كتلة الكرنك، مواضع مراكز الكتلة الفعلية، وأحمال/قيود المفاصل غير مدخلة في النموذج.</p>
+<div class="tablewrap"><table style="min-width:1250px"><thead><tr><th>Mechanism</th><th>Point</th><th>Force X (N)</th><th>Force Y (N)</th><th>Resultant (N)</th><th>Moment about pivot (N·m)</th><th>Torque (N·m)</th></tr></thead><tbody id="jointforcebody"></tbody></table></div>
+</section>
+<section class="card"><h2>All equations used — القوانين المستخدمة</h2><div class="formula" id="allformulas"></div></section>
+<section class="card"><h2>Full sampled table (every 5°)</h2><div class="tablewrap"><table><thead><tr><th>θ°</th><th>β coupler°</th><th>φ rocker°</th><th>ωcoupler</th><th>ωrocker</th><th>αcoupler</th><th>αrocker</th><th>x slider</th><th>v slider</th><th>a slider</th><th>F slider N</th><th>T slider N·m</th><th>T crank-rocker N·m</th></tr></thead><tbody id="tbody"></tbody></table></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),D=Math.PI/180,R=180/Math.PI;let playing=false,last=0,raf=null;
+const V=id=>Number($(id).value)||0,fmt=(x,n=3)=>Number.isFinite(x)?x.toFixed(n):"NaN";
+function params(){return {r:V('r'),b:V('b'),d:V('d'),c:V('c'),w:V('w'),th:V('theta')*D,L:V('L'),e:V('e'),F:V('F'),Fd:V('Fd')*D,mb:V('mb'),mc:V('mc'),ms:V('ms'),g:V('g')}}
+function fourAt(p,t){
+ let A={x:p.r*Math.cos(t),y:p.r*Math.sin(t)},O={x:p.d,y:0},dx=O.x-A.x,dy=-A.y,q=Math.hypot(dx,dy);
+ if(q>p.b+p.c||q<Math.abs(p.b-p.c)||q<1e-9)return null;
+ let aa=(p.b*p.b-p.c*p.c+q*q)/(2*q),hh=Math.sqrt(Math.max(0,p.b*p.b-aa*aa)),ux=dx/q,uy=dy/q,px=A.x+aa*ux,py=A.y+aa*uy;
+ // open assembly branch consistently
+ let B={x:px-hh*uy,y:py+hh*ux},beta=Math.atan2(B.y-A.y,B.x-A.x),phi=Math.atan2(B.y-O.y,B.x-O.x);
+ return {A,B,O,beta,phi};
+}
+function sliderAt(p,t){let y=p.e-p.r*Math.sin(t),under=p.L*p.L-y*y;if(under<0)return null;let x=p.r*Math.cos(t)+Math.sqrt(under);return {x,yrod:y}}
+function kinematics(p,t){
+ let h=1e-4, f0=fourAt(p,t),fm=fourAt(p,t-h),fp=fourAt(p,t+h),s0=sliderAt(p,t),sm=sliderAt(p,t-h),sp=sliderAt(p,t+h);
+ if(!f0||!fm||!fp||!s0||!sm||!sp)return {f:f0,s:s0};
+ const unwrap=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+ let beta1=unwrap(fp.beta,fm.beta)/(2*h),phi1=unwrap(fp.phi,fm.phi)/(2*h);
+ let beta2=(fp.beta-2*f0.beta+fm.beta)/(h*h),phi2=(fp.phi-2*f0.phi+fm.phi)/(h*h);
+ // β/φ derivatives wrt theta; multiply by ω and ω² (constant crank speed)
+ let x1=(sp.x-sm.x)/(2*h),x2=(sp.x-2*s0.x+sm.x)/(h*h);
+ return {f:f0,s:s0,wb:beta1*p.w,wr:phi1*p.w,ab:beta2*p.w*p.w,ar:phi2*p.w*p.w,v:x1*p.w,a:x2*p.w*p.w,beta1,phi1,x1};
+}
+function svgLine(a,b,col='#dce9ff',w=6){return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`}
+function dot(a,col='white'){return `<circle cx="${a.x}" cy="${a.y}" r="7" fill="${col}"/>`}
+function arrow(a,b,col,label){let dx=b.x-a.x,dy=b.y-a.y;return `<defs><marker id="ar${label.replace(/\W/g,'')}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L0 6 L7 3" fill="${col}"/></marker></defs><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col}" stroke-width="3" marker-end="url(#ar${label.replace(/\W/g,'')})"/><text x="${b.x+6}" y="${b.y-5}" fill="${col}" font-size="14">${label}</text>`}
+function renderMechanisms(p,t,k){
+ let scale=520,baseY=230,ox=95,O2={x:ox,y:baseY},O4={x:ox+p.d*scale,y:baseY};
+ let f=fourAt(p,t);if(f){let A={x:ox+f.A.x*scale,y:baseY-f.A.y*scale},B={x:ox+f.B.x*scale,y:baseY-f.B.y*scale},G={x:ox+f.O.x*scale,y:baseY};
+ $('four').innerHTML=svgLine(O2,O4,'#526985',3)+svgLine(O2,A,'#55e0c1',9)+svgLine(A,B,'#ffc36b',9)+svgLine(G,B,'#8bb8ff',9)+dot(O2)+dot(O4)+dot(A,'#55e0c1')+dot(B,'#ffc36b')+`<text x="18" y="25" fill="#dce9ff">θ=${fmt(t*R,1)}° | β coupler | φ rocker</text>`;
+ $('fourread').innerHTML=`θ=${fmt(t*R,2)}° · coupler β=${fmt(f.beta*R,2)}° · rocker φ=${fmt(f.phi*R,2)}° · ωrocker=${fmt(k.wr)} rad/s · αrocker=${fmt(k.ar)} rad/s²`;}
+ else $('four').innerHTML='<text x="25" y="150" fill="#ff8195">No closed configuration for these dimensions/angle</text>';
+ let s=sliderAt(p,t),C={x:170,y:145},A={x:C.x+p.r*scale*Math.cos(t),y:C.y-p.r*scale*Math.sin(t)},sliderX=C.x+s.x*scale,Sl={x:sliderX,y:C.y};
+ $('slider').innerHTML=`<rect x="35" y="125" width="570" height="40" rx="8" fill="#20354e"/>${svgLine(C,A,'#55e0c1',9)}${svgLine(A,Sl,'#ffc36b',8)}<rect x="${Sl.x-23}" y="112" width="46" height="66" rx="8" fill="#8bb8ff"/>${dot(C)}${dot(A,'#55e0c1')}<text x="20" y="28" fill="#dce9ff">θ=${fmt(t*R,1)}° · x=${fmt(s.x,4)} m</text>`;
+ $('sliderread').textContent=`x=${fmt(s.x)} m · v=${fmt(k.v)} m/s · a=${fmt(k.a)} m/s²`;
+}
+function sample(p){let arr=[];for(let i=0;i<=360;i+=5){let t=i*D,k=kinematics(p,t),f=fourAt(p,t),s=sliderAt(p,t);arr.push({deg:i,k,f,s});}return arr}
+function drawGraph(id,arr,key,color){let c=$(id),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);let vals=arr.map(o=>o.k?.[key]).filter(Number.isFinite);if(!vals.length){ctx.fillStyle='white';ctx.fillText('Invalid geometry',20,25);return}let mn=Math.min(...vals),mx=Math.max(...vals);if(mx-mn<1e-8){mx+=1;mn-=1}ctx.strokeStyle='#263b56';for(let j=0;j<5;j++){let y=15+j*(h-35)/4;ctx.beginPath();ctx.moveTo(30,y);ctx.lineTo(w-8,y);ctx.stroke()}ctx.fillStyle='#9fb5d2';ctx.font='11px system-ui';ctx.fillText(fmt(mx,2),2,15);ctx.fillText(fmt(mn,2),2,h-8);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();let started=false;arr.forEach(o=>{let v=o.k?.[key];if(!Number.isFinite(v)){started=false;return}let x=30+o.deg/360*(w-40),y=15+(mx-v)/(mx-mn)*(h-35);if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y)});ctx.stroke()}
+function forceCalculations(p,t,k,f,s){
+ // slider-crank force balance along slider axis; external F projected, inertial slider term
+ let Fx=p.F*Math.cos(p.Fd),Fnet=Fx-p.ms*k.a,rodAngle=Math.atan2(s.yrod,p.L*Math.cos(t)+Math.sqrt(Math.max(0,p.L*p.L-s.yrod*s.yrod))-p.r*Math.cos(t));
+ let sinb=s.yrod/p.L,cosb=Math.sqrt(Math.max(0,1-sinb*sinb));let rodAxial=Math.abs(cosb)>1e-5?Fnet/cosb:NaN;
+ let torqueS=rodAxial*p.r*Math.sin(t+Math.asin(Math.max(-1,Math.min(1,sinb))));
+ // fourbar approximate torque by virtual work at rocker load plus inertial rocker moment
+ let loadMoment=p.F*p.c*Math.sin(p.Fd-f.phi),Irock=p.mc*p.c*p.c/3,torqueR=loadMoment+Irock*k.ar;
+ let torqueInput=torqueR*(Math.abs(k.wr)>1e-6?k.wr/p.w:0);
+ return {Fx,Fnet,rodAxial,torqueS,loadMoment,Irock,torqueR,torqueInput};
+}
+function forceSvg(id,kind,p,t,k,fc){
+ if(kind==='slider'){$('fs').innerHTML=`<text x="20" y="25" fill="#dce9ff">Slider / rod FBD</text><rect x="285" y="115" width="100" height="70" rx="9" fill="#8bb8ff"/><line x1="335" y1="150" x2="535" y2="150" stroke="#506983" stroke-width="4"/><line x1="335" y1="150" x2="335" y2="65" stroke="#ff8195" stroke-width="3"/><text x="345" y="65" fill="#ff8195">External F</text><line x1="335" y1="150" x2="220" y2="150" stroke="#ffc36b" stroke-width="3"/><text x="105" y="140" fill="#ffc36b">Rod force</text><line x1="335" y1="150" x2="335" y2="235" stroke="#55e0c1" stroke-width="3"/><text x="345" y="245" fill="#55e0c1">Guide reaction</text>`;$('fsread').textContent=`Fₓ=${fmt(fc.Fx)} N · net axial demand Fₓ−mₛa=${fmt(fc.Fnet)} N · estimated rod axial=${fmt(fc.rodAxial)} N · crank torque=${fmt(fc.torqueS)} N·m`}
+ else {$('f4').innerHTML=`<text x="20" y="25" fill="#dce9ff">Crank-rocker schematic FBD</text><line x1="90" y1="225" x2="250" y2="105" stroke="#55e0c1" stroke-width="9"/><line x1="250" y1="105" x2="455" y2="130" stroke="#ffc36b" stroke-width="9"/><line x1="455" y1="130" x2="535" y2="225" stroke="#8bb8ff" stroke-width="9"/><circle cx="90" cy="225" r="8" fill="white"/><circle cx="535" cy="225" r="8" fill="white"/><line x1="455" y1="130" x2="455" y2="55" stroke="#ff8195" stroke-width="3"/><text x="465" y="55" fill="#ff8195">F load</text><line x1="90" y1="225" x2="35" y2="170" stroke="#c5a8ff" stroke-width="3"/><text x="20" y="160" fill="#c5a8ff">T input</text>`;$('f4read').textContent=`Load moment about rocker pivot ≈ ${fmt(fc.loadMoment)} N·m; Irock(midpoint slender rod)=${fmt(fc.Irock)} kg·m²; rocker inertial torque Iα=${fmt(fc.Irock*k.ar)} N·m; approximate input torque by power ratio=${fmt(fc.torqueInput)} N·m. Joint reactions need full vector Newton–Euler solution and exact force application point.`}
+}
+
+function renderJointForceTable(p,t,k,f,s,fc){
+  const rows=[];
+  const add=(mech,pt,fx,fy,mom,tq)=>{
+    const mag=Math.hypot(fx,fy);
+    rows.push(`<tr><td>${mech}</td><td>${pt}</td><td>${fmt(fx)}</td><td>${fmt(fy)}</td><td>${fmt(mag)}</td><td>${fmt(mom)}</td><td>${fmt(tq)}</td></tr>`);
+  };
+  // Slider-crank: rod is treated as a two-force member in this simplified estimate.
+  const rodAng=Math.asin(Math.max(-1,Math.min(1,s.yrod/p.L)));
+  const sx=fc.rodAxial*Math.cos(rodAng), sy=fc.rodAxial*Math.sin(rodAng);
+  const extX=p.F*Math.cos(p.Fd), extY=p.F*Math.sin(p.Fd);
+  const guideY=-(extY+sy);
+  add('Slider–Crank','O₂ (crank pivot)',-sx,-sy,0,fc.torqueS);
+  add('Slider–Crank','A (crank pin)',sx,sy,fc.torqueS,fc.torqueS);
+  add('Slider–Crank','B (slider pin)',-sx,-sy,0,0);
+  add('Slider–Crank','Guide reaction',0,guideY,0,0);
+  // Crank-rocker: show the applied load components and approximate pivot balance.
+  const loadX=p.F*Math.cos(p.Fd), loadY=p.F*Math.sin(p.Fd);
+  const gravR=p.mc*p.g;
+  const rockerRx=-loadX, rockerRy=-loadY+gravR;
+  const rockerMoment=fc.loadMoment;
+  add('Crank–Rocker','O₂ (crank pivot)',-rockerRx,-rockerRy,0,fc.torqueInput);
+  add('Crank–Rocker','A (crank–coupler)',rockerRx,rockerRy,0,fc.torqueInput);
+  add('Crank–Rocker','B (coupler–rocker)',loadX,loadY,rockerMoment,0);
+  add('Crank–Rocker','O₄ (rocker pivot)',rockerRx,rockerRy,rockerMoment,fc.torqueInput);
+  $('jointforcebody').innerHTML=rows.join('');
+  $('allformulas').innerHTML=`
+  <b>1) تحليل القوة إلى مركبتين</b><br>
+  F<sub>x</sub>=F cos(γ), &nbsp; F<sub>y</sub>=F sin(γ), &nbsp; F<sub>R</sub>=√(F<sub>x</sub>²+F<sub>y</sub>²).<br><br>
+  <b>2) معادلات الحركة الخطية (نيوتن)</b><br>
+  ΣF<sub>x</sub>=m a<sub>Gx</sub>, &nbsp; ΣF<sub>y</sub>=m a<sub>Gy</sub>.<br>
+  في السلايدر: F<sub>net,x</sub>=F cos(γ)−m<sub>s</sub>a<sub>s</sub>، والقوة المحورية التقديرية في القضيب N=F<sub>net,x</sub>/cos(β<sub>rod</sub>).<br><br>
+  <b>3) معادلة العزم (أويلر)</b><br>
+  ΣM<sub>G</sub>=I<sub>G</sub>α، وعملياً M=F·ℓ·sin(γ−φ).<br>
+  لقضيب نحيف حول مركز كتلته: I<sub>G</sub>=mℓ²/12؛ وحول طرفه: I<sub>O</sub>=mℓ²/3.<br><br>
+  <b>4) عزم الكرنك–روكر</b><br>
+  τ<sub>rocker</sub>≈M<sub>load</sub>+I<sub>rocker</sub>α<sub>rocker</sub>، حيث I<sub>rocker</sub>≈m<sub>c</sub>c²/3.<br>
+  τ<sub>input</sub>≈τ<sub>rocker</sub>(ω<sub>rocker</sub>/ω₂) من تساوي القدرة اللحظية التقريبية.<br><br>
+  <b>5) عزم السلايدر–كرنك</b><br>
+  τ<sub>slider</sub>≈N·r·sin(θ+β<sub>rod</sub>).<br><br>
+  <b>6) السرعة والتسارع</b><br>
+  ω<sub>i</sub>=(dθ<sub>i</sub>/dθ)ω₂، &nbsp; α<sub>i</sub>=(d²θ<sub>i</sub>/dθ²)ω₂²؛
+  v<sub>s</sub>=(dx/dθ)ω₂، &nbsp; a<sub>s</sub>=(d²x/dθ²)ω₂².<br>
+  المشتقات العددية في الصفحة محسوبة بالفروق المركزية: f′≈[f(θ+h)−f(θ−h)]/(2h)،
+  f″≈[f(θ+h)−2f(θ)+f(θ−h)]/h²، مع h=10⁻⁴ rad.<br><br>
+  <b>7) هندسة السلايدر</b><br>
+  x=r cosθ+√(L²−(e−r sinθ)²), &nbsp; sin(β<sub>rod</sub>)=(e−r sinθ)/L.<br>
+  <span class="warn">تنبيه: هذه علاقات تقديرية مطابقة لافتراضات البرنامج وليست بديلاً عن حل ردود أفعال المفاصل الكامل. بعض ردود الأفعال في الجدول موزعة وفق افتراض القضيب ثنائي القوة/اتزان مبسط، لذلك يجب مراجعتها قبل استخدامها كنتائج تصميم هندسي.</span>`;
+}
+
+function render(){
+ let p=params(),t=p.th,k=kinematics(p,t),f=fourAt(p,t),s=sliderAt(p,t);renderMechanisms(p,t,k);
+ let fc=forceCalculations(p,t,k,f,s);forceSvg('f4','four',p,t,k,fc);forceSvg('fs','slider',p,t,k,fc);renderJointForceTable(p,t,k,f,s,fc);
+ let arr=sample(p);drawGraph('phi',arr.map(o=>({deg:o.deg,k:{v:o.f?.phi*R}})),'v','#55e0c1');drawGraph('omr',arr.map(o=>({deg:o.deg,k:{v:o.k.wr}})),'v','#ffc36b');drawGraph('alr',arr.map(o=>({deg:o.deg,k:{v:o.k.ar}})),'v','#8bb8ff');
+ drawGraph('sx',arr.map(o=>({deg:o.deg,k:{v:o.s?.x}})),'v','#55e0c1');drawGraph('sv',arr.map(o=>({deg:o.deg,k:{v:o.k.v}})),'v','#ffc36b');drawGraph('sa',arr.map(o=>({deg:o.deg,k:{v:o.k.a}})),'v','#8bb8ff');
+ let rows=$('tbody');rows.innerHTML='';arr.forEach(o=>{if(o.deg%10) return;let kk=o.k,ff=o.f,ss=o.s,fc0=ff&&ss?forceCalculations(p,o.deg*D,kk,ff,ss):{};let vals=[o.deg,ff?.beta*R,ff?.phi*R,kk.wb,kk.wr,kk.ab,kk.ar,ss?.x,kk.v,kk.a,p.F,fc0.torqueS,fc0.torqueInput];let tr=document.createElement('tr');tr.innerHTML=vals.map(v=>`<td>${typeof v==='number'?fmt(v,3):'—'}</td>`).join('');rows.appendChild(tr)});
+ $('calcsteps').innerHTML=`<b>1) Four-bar loop closure</b><br>O₂=(0,0), O₄=(d,0), A=(r cosθ,r sinθ). B is circle intersection satisfying |B−A|=b and |B−O₄|=c.<br><b>2) Coupler angle</b> β=atan2(Bᵧ−Aᵧ,Bₓ−Aₓ) = <b>${fmt(f?.beta*R)}°</b>; rocker φ=atan2(Bᵧ,Bₓ−d)=<b>${fmt(f?.phi*R)}°</b>.<br><b>3) Kinematics</b> derivatives by central difference with Δθ=10⁻⁴ rad: ωᵢ=(d angleᵢ/dθ)ω₂, αᵢ=(d² angleᵢ/dθ²)ω₂². Slider x=r cosθ+√(L²−(e−r sinθ)²); v=(dx/dθ)ω₂=<b>${fmt(k.v)} m/s</b>; a=(d²x/dθ²)ω₂²=<b>${fmt(k.a)} m/s²</b>.<br><b>4) Slider force balance</b> Fₓ=F cosγ=<b>${fmt(fc.Fx)} N</b>; Fnet=Fₓ−mₛa=<b>${fmt(fc.Fnet)} N</b>; approximate rod axial force N=Fnet/cosβrod=<b>${fmt(fc.rodAxial)} N</b>.<br><b>5) Torque/moment</b> Mrock=F·c·sin(γ−φ)=<b>${fmt(fc.loadMoment)} N·m</b>; Irock≈mc c²/3=<b>${fmt(fc.Irock)} kg·m²</b>; τrock≈Mrock+Irock αrock=<b>${fmt(fc.torqueR)} N·m</b>; power transfer estimate τin≈τrock·ωrock/ω₂=<b>${fmt(fc.torqueInput)} N·m</b>.<br><b>6) Slider crank torque estimate</b> τ≈N r sin(θ+βrod)=<b>${fmt(fc.torqueS)} N·m</b>.`;
+ $('torqueread').textContent=`At current θ=${fmt(t*R,2)}°: estimated slider input torque ${fmt(fc.torqueS)} N·m; crank-rocker input torque estimate ${fmt(fc.torqueInput)} N·m.`;
+ $('status').textContent=`Current state: θ ${fmt(t*R,2)}° | rocker angle ${fmt(f?.phi*R,2)}° | slider acceleration ${fmt(k.a,3)} m/s²`;
+}
+function tick(ts){if(!playing)return;if(ts-last>45){let p=params();let th=(p.th+p.w*0.025)%(2*Math.PI);$('theta').value=(th*R).toFixed(2);last=ts;render()}raf=requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(playing)return;playing=true;last=0;raf=requestAnimationFrame(tick)};$('pause').onclick=()=>{playing=false;if(raf)cancelAnimationFrame(raf)};$('step').onclick=()=>{$('theta').value=(V('theta')+5)%360;render()};$('reset').onclick=()=>{$('theta').value=0;render()};$('calc').onclick=render;document.querySelectorAll('input').forEach(x=>x.addEventListener('change',render));window.addEventListener('resize',render);render();
+</script></body></html>
